@@ -1,250 +1,71 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>[hidden]{display:none!important}img{max-width:100%}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Battle Proto Library</title>
+<style>
+:root{--bg:#121419;--panel:#1a1d24;--ink:#e9eaed;--mut:#969da8;--line:#2a2e37;--accent:#e0714a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:34px 36px;width:min(92vw,380px);text-align:center}
+.lock{font-size:30px;margin-bottom:8px}
+h1{font-size:17px;margin:0 0 4px}
+p{color:var(--mut);font-size:13px;margin:0 0 18px}
+input{width:100%;background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:10px 12px;font-size:14px;text-align:center;letter-spacing:.03em}
+input:focus{outline:none;border-color:var(--accent)}
+button{width:100%;margin-top:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.err{color:#d96a60;font-size:12.5px;margin-top:10px;min-height:16px}
+</style>
 </head>
 <body>
-<title>Battle Proto Library</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
-<style>
-/* Layout: sticky control bar over bucket sections; ranked rows, scan-first. */
-:root{
- --bg:#f4f4f1; --panel:#ffffff; --ink:#1b1d22; --mut:#6a7079; --line:#e1e1dc;
- --accent:#d4552f; --good:#1e9e5a; --mid:#b98a1d; --bad:#b3433a; --chipbg:#ffffff;
- --font-d:"Space Grotesk","Inter",system-ui,sans-serif; --font-b:"Inter",system-ui,sans-serif;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
- --bg:#121419; --panel:#1a1d24; --ink:#e9eaed; --mut:#969da8; --line:#2a2e37;
- --accent:#e0714a; --good:#3fbf78; --mid:#d4a63e; --bad:#d96a60; --chipbg:#20242d; color-scheme:dark}}
-:root[data-theme="dark"]{
- --bg:#121419; --panel:#1a1d24; --ink:#e9eaed; --mut:#969da8; --line:#2a2e37;
- --accent:#e0714a; --good:#3fbf78; --mid:#d4a63e; --bad:#d96a60; --chipbg:#20242d; color-scheme:dark}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-b);margin:0}
-.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
-h1{font:700 26px/1.15 var(--font-d);margin:6px 0 2px}
-.sub{color:var(--mut);margin:0 0 16px;max-width:72ch}
-h2{font:700 19px/1.2 var(--font-d);margin:0}
-.trends{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}
-.trends h3{font:700 15px var(--font-d);margin:0 0 10px;color:var(--accent);letter-spacing:.3px;text-transform:uppercase;font-size:12.5px}
-.trend{display:grid;grid-template-columns:230px 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
-.trend b{font-weight:600}
-.trend span{color:var(--mut)}
-@media(max-width:680px){.trend{grid-template-columns:1fr}}
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:6px}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.eras{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.eras button{background:var(--panel);border:0;color:var(--mut);font:600 13px var(--font-b);padding:7px 13px;cursor:pointer}
-.eras button.on{background:var(--accent);color:#fff}
-#q{background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:7px 11px;font:13px var(--font-b);min-width:170px;flex:1;max-width:280px}
-.tgl{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer;user-select:none}
-.nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 22px}
-.nav a{border:1px solid var(--line);border-left:4px solid var(--c);background:var(--chipbg);border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--ink);text-decoration:none;white-space:nowrap}
-.nav a small{color:var(--mut)}
-section{margin-bottom:34px;scroll-margin-top:70px}
-.shead{border-left:5px solid var(--c);padding-left:12px;margin-bottom:8px}
-.shead .desc{color:var(--mut);font-size:13px}
-.shead .stat{color:var(--mut);font-size:12.5px;margin-top:2px}
-.shead .stat b{color:var(--ink)}
-.notes{margin:10px 0 12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.notes li{margin:4px 0 4px 2px;font-size:13px}
-.notes ul{margin:0;padding-left:18px}
-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:block;overflow-x:auto}
-thead th{font:600 10.5px var(--font-b);text-transform:uppercase;letter-spacing:.5px;color:var(--mut);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
-tbody tr:last-child td{border-bottom:none}
-td.rk{color:var(--mut);font-variant-numeric:tabular-nums}
-td.nm{min-width:210px;max-width:320px}
-td.nm a{color:var(--ink);font-weight:600;text-decoration:none}
-td.nm a:hover{color:var(--accent)}
-.tw{color:var(--mut);font-size:12px;margin-top:1px}
-.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cpi-g{color:var(--good);font-weight:700}.cpi-m{color:var(--mid);font-weight:600}.cpi-b{color:var(--bad)}
-.pvp{color:var(--bad);font-weight:600;font-size:11.5px}.pve{color:var(--mut);font-size:11.5px}
-.plat{font-size:11px;color:var(--mut);text-transform:uppercase}
-.vids{display:flex;gap:4px;flex-wrap:wrap}
-.vids a{border:1px solid var(--line);border-radius:6px;color:var(--mut);font-size:11px;padding:2px 7px;text-decoration:none;white-space:nowrap}
-.vids a:hover{color:var(--accent);border-color:var(--accent)}
-.flagb{display:inline-block;background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid);border-radius:5px;font-size:10.5px;padding:0 6px;margin-left:6px;vertical-align:1px}
-.date{color:var(--mut);white-space:nowrap;font-size:12px}
-.empty{color:var(--mut);padding:14px;border:1px dashed var(--line);border-radius:10px}
-.st{width:26px}
-.star{background:none;border:0;cursor:pointer;font-size:16px;color:var(--line);padding:0 2px;line-height:1}
-.star.on{color:var(--mid)} .star:hover{color:var(--accent)}
-.vrow td{background:color-mix(in srgb,var(--accent) 4%,var(--panel))}
-.vrow video{width:100%;max-width:560px;border-radius:8px;display:block;background:#000}
-.vnote{color:var(--mut);font-size:12px;margin:4px 0;max-width:62ch}
-.drop{border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px;color:var(--mut);font-size:12px;margin-top:6px;max-width:560px;cursor:pointer}
-.drop.over{border-color:var(--accent);color:var(--accent)}
-.note{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:12px var(--font-b);padding:3px 7px;margin-top:3px;width:100%;max-width:300px;display:block}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
-#toast.show{opacity:.95}
-footer{color:var(--mut);font-size:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
-.count{color:var(--mut);font-size:12px;margin-left:auto}
-@media (prefers-reduced-motion: no-preference){section{transition:opacity .15s}}
-</style>
-<div class="wrap">
-<h1>Battle Proto Library</h1>
-<p class="sub">Lowest-CPI Voodoo prototypes per mechanic genre, from 32,939 CPI tests in Protobase. Classified mechanic-first (genre × control scheme × gameplay description), top 20 per genre per era among protos that reached 100+ installs. Click ★ to save a proto to your shortlist (add a note in the Saved view; saves live in this browser). ▶ streams the CPI video inline — you need to be signed in to Publidash in this browser.</p>
-<div class="trends" id="trends"><h3>2024–2026 · what the data says</h3></div>
-<div class="bar">
- <div class="eras" id="eras"></div>
- <input id="q" type="search" placeholder="Search name / mechanic / twist">
- <label class="tgl"><input type="checkbox" id="pvponly"> PvP only</label>
- <label class="tgl"><input type="checkbox" id="savedonly"> ⭐ Saved <span id="savedn"></span></label>
- <span class="count" id="count"></span>
-</div>
-<div id="toast"></div>
-<div class="nav" id="nav"></div>
-<div id="sections"></div>
-<footer>Source: Athena <code>voodoo_dbt_po_ai.protobase_with_metrics</code> via DataWhisper, extracted 2026-12-18. CPI/CPNU are campaign-measured; eras are campaign-start bands (pre-2022 CPIs are not comparable to today's UA market). Semantic classification by gameplay description; rows marked “video check” have mechanics the description can't fully confirm. Rankings exclude protos under 100 installs.</footer>
+<div class="card">
+  <div class="lock">🔒</div>
+  <h1>Battle Proto Library</h1>
+  <p>This library is passphrase-protected.<br>Enter the passphrase to unlock it.</p>
+  <form id="f">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Passphrase" autofocus>
+    <button id="go" type="submit">Unlock</button>
+  </form>
+  <div class="err" id="err"></div>
 </div>
 <script>
-const ERAS=["2024-2026","2022-2024","pre-2022"];
-let DATA=null, era="2024-2026", pvp=false, q="", savedOnly=false;
-let DB=null, ASSETS=null, SAVED=null, VID={};
-const $=s=>document.querySelector(s);
-const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function cpiCls(v){return v<=1.0?"cpi-g":v<=1.5?"cpi-m":"cpi-b"}
-function keyOf(r){return (r.name+"_"+r.date).toLowerCase().replace(/[^a-z0-9_-]+/g,"-")}
-function vidKey(u){const m=/\/video\/([a-f0-9]+)/.exec(u);return m?m[1]:u.replace(/[^a-zA-Z0-9]+/g,"").slice(-40)}
-let toastT=null;
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600);}
-function render(){
- const rows=DATA.rows.filter(r=>r.era===era&&(!pvp||r.mode==="PvP")
-  &&(!savedOnly||(SAVED&&SAVED[keyOf(r)]))
-  &&(!q||((r.name+" "+(r.twist||"")+" "+(r.gameplay||"")).toLowerCase().includes(q))));
- const byB={}; rows.forEach(r=>{(byB[r.bucket]=byB[r.bucket]||[]).push(r)});
- let navH="", secH="", total=0;
- for(const b of DATA.buckets){
-  const lst=(byB[b.id]||[]).sort((a,c)=>a.rank-c.rank); total+=lst.length;
-  if(savedOnly&&!lst.length) continue;
-  navH+=`<a href="#${b.id}" style="--c:${b.color}">${b.label} <small>${lst.length}</small></a>`;
-  const st=b.stats[era];
-  const statL=st?`<b>${st.n}</b> protos · median CPI <b>$${st.med.toFixed(2)}</b> · <b>${st.pvp}</b> PvP`:"no ranked protos this era";
-  let rowsH=lst.map(r=>{
-   const k=keyOf(r), sv=SAVED&&SAVED[k];
-   const vids=(r.videos||[]).slice(0,6).map((v,i)=>{
-    const cached=true;
-    return `<a href="${esc(v)}" data-v="${esc(v)}" rel="noopener" title="${cached?"Plays inline":"Not cached yet"}">${cached?"▶":"▷"} ${i+1}</a>`;}).join("");
-   const d1=r.d1!=null?Math.round(r.d1*100)+"%":"—";
-   const tw=r.twist?`<div class="tw">${esc(r.twist)}</div>`:(r.gameplay?`<div class="tw">${esc(r.gameplay.slice(0,110))}</div>`:"");
-   const noteH=savedOnly?`<input class="note" data-k="${k}" value="${esc(sv&&sv.note||"")}" placeholder="Add a note…">`:"";
-   const flag=r.flag?`<span class="flagb">video check</span>`:"";
-   const nm=r.pubd?`<a href="${esc(r.pubd)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name);
-   return `<tr><td class="st"><button class="star${sv?" on":""}" data-k="${k}" title="Save to shortlist">★</button></td>`+
-    `<td class="rk num">${r.rank}</td><td class="nm">${nm}${flag}${tw}${noteH}</td>`+
-    `<td class="num ${cpiCls(r.cpi)}">$${r.cpi.toFixed(2)}</td><td class="num">${r.cpnu!=null?"$"+r.cpnu.toFixed(2):"—"}</td>`+
-    `<td class="${r.mode==="PvP"?"pvp":"pve"}">${r.mode||""}</td><td class="num">${d1}</td><td class="num">${esc(r.playtime||"—")}</td>`+
-    `<td class="plat">${esc((r.platform||"").slice(0,3))}</td><td class="date">${esc(r.date)}</td><td><div class="vids">${vids}</div></td></tr>`;
-  }).join("");
-  const notesH=(b.notes.length&&!savedOnly)?`<div class="notes"><ul>${b.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`:"";
-  const body=lst.length?`<table><thead><tr><th></th><th>#</th><th>Prototype</th><th>CPI</th><th>CPNU</th><th>Mode</th><th>D1</th><th>Playtime</th><th>OS</th><th>Tested</th><th>CPI videos</th></tr></thead><tbody>${rowsH}</tbody></table>`
-   :`<div class="empty">Nothing matches in this era${pvp?" with PvP only":""}${savedOnly?" among saved":""}${q?" for this search":""}.</div>`;
-  secH+=`<section id="${b.id}" style="--c:${b.color}"><div class="shead"><h2>${b.label}</h2><div class="desc">${esc(b.desc)}</div><div class="stat">${statL}</div></div>${notesH}${body}</section>`;
- }
- $("#nav").innerHTML=navH; $("#sections").innerHTML=secH;
- $("#count").textContent=total+" protos shown";
- refreshStars(false);
+const enc = new TextEncoder();
+async function unlock(pass){
+  const buf = await (await fetch("vault.bin", {cache:"force-cache"})).arrayBuffer();
+  const b = new Uint8Array(buf);
+  const salt = b.slice(0,16), iv = b.slice(16,28), ct = b.slice(28);
+  const km = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt, iterations:310000, hash:"SHA-256"},
+    km, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, ct);
+  return JSON.parse(new TextDecoder().decode(pt));
 }
-function refreshStars(rerender){
- document.querySelectorAll(".star").forEach(b=>b.classList.toggle("on",!!(SAVED&&SAVED[b.dataset.k])));
- $("#savedn").textContent=SAVED?("("+Object.keys(SAVED).length+")"):"";
- if(rerender&&savedOnly&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("note"))) render();
-}
-async function toggleSave(k){
- if(!DB){toast("Open this page signed in to claude.ai to save protos");return;}
- try{
-  if(SAVED&&SAVED[k]){await DB.doc("saved/"+k).delete();}
-  else{
-   const r=DATA.rows.find(x=>keyOf(x)===k); if(!r)return;
-   await DB.doc("saved/"+k).set({name:r.name,date:r.date,bucket:r.bucket,era:r.era,cpi:r.cpi,
-     pubd:r.pubd||"",twist:r.twist||"",note:(SAVED&&SAVED[k]&&SAVED[k].note)||"",savedAt:Date.now()});
+async function go(pass, silent){
+  const btn = document.getElementById("go"), err = document.getElementById("err");
+  btn.disabled = true; btn.textContent = "Unlocking…"; err.textContent = "";
+  try{
+    const bundle = await unlock(pass);
+    try{ sessionStorage.setItem("plv_pass", pass); }catch(e){}
+    window.__PROTO_DATA__ = bundle.data;
+    document.open(); document.write(bundle.html); document.close();
+  }catch(e){
+    btn.disabled = false; btn.textContent = "Unlock";
+    if(!silent) err.textContent = "Wrong passphrase — try again.";
   }
- }catch(e){toast("Could not save — you need edit access to this page");}
 }
-function panelFor(url){
- const vk=vidKey(url), aid=VID[vk];
- if(aid) return `<video controls autoplay preload="none" src="/_blob/${esc(aid)}"></video><div class="vnote">Cached on this page — plays for anyone it's shared with.</div>`;
- const canUp=!!(ASSETS&&DB);
- return `<div class="vnote">This video isn't cached on the page yet. <a href="${esc(url)}" target="_blank" rel="noopener">Open it via Publidash</a> (your Voodoo sign-in; arrives as a download)${canUp?", then drop that file below to cache it here for inline play — permanently, for every viewer.":" — caching needs a signed-in editor of this page."}</div>`+
-  (canUp?`<div class="drop" data-vk="${esc(vk)}" data-u="${esc(url)}">Drop the video file here (or click to pick it)<input type="file" accept="video/*" hidden></div>`:"");
-}
-async function cacheFile(file,vk,url,drop){
- if(!file||!ASSETS||!DB)return;
- drop.textContent="Uploading…";
- try{
-  const res=await ASSETS.upload(file);
-  await DB.doc("vidcache/"+vk).set({a:res.id,u:url,at:Date.now()});
-  VID[vk]=res.id;
-  const row=drop.closest("tr.vrow"); if(row) row.querySelector("td").innerHTML=panelFor(url);
-  toast("Video cached — it now plays inline");
- }catch(e){drop.textContent="Upload failed ("+((e&&e.code)||"error")+") — click to retry";}
-}
-function wireSections(){
- const sec=$("#sections");
- sec.addEventListener("click",ev=>{
-  const st=ev.target.closest(".star");
-  if(st){ev.preventDefault();toggleSave(st.dataset.k);return;}
-  const dz=ev.target.closest(".drop");
-  if(dz){dz.querySelector("input").click();return;}
-  const a=ev.target.closest(".vids a");
-  if(!a)return; ev.preventDefault();
-  const tr=a.closest("tr"), url=a.dataset.v, nxt=tr.nextElementSibling;
-  if(nxt&&nxt.classList.contains("vrow")){const same=nxt.dataset.v===url;nxt.remove();if(same)return;}
-  const row=document.createElement("tr"); row.className="vrow"; row.dataset.v=url;
-  row.innerHTML=`<td colspan="11">${panelFor(url)}</td>`; tr.after(row);
- });
- sec.addEventListener("change",ev=>{
-  const inp=ev.target.closest("input.note");
-  if(inp){if(!DB){toast("Sign in to claude.ai to keep notes");return;}
-   DB.doc("saved/"+inp.dataset.k).update({note:inp.value}).catch(()=>toast("Could not save the note"));return;}
-  const f=ev.target.closest(".drop input");
-  if(f&&f.files&&f.files[0]){const dz=f.closest(".drop");cacheFile(f.files[0],dz.dataset.vk,dz.dataset.u,dz);}
- });
- sec.addEventListener("dragover",ev=>{const dz=ev.target.closest(".drop");if(dz){ev.preventDefault();dz.classList.add("over");}});
- sec.addEventListener("dragleave",ev=>{const dz=ev.target.closest(".drop");if(dz)dz.classList.remove("over");});
- sec.addEventListener("drop",ev=>{const dz=ev.target.closest(".drop");if(!dz)return;ev.preventDefault();dz.classList.remove("over");
-  const f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];
-  if(f)cacheFile(f,dz.dataset.vk,dz.dataset.u,dz);});
-}
-function wireCaps(){
- if(!(window.claude&&window.claude.use))return;
- claude.use("db").then(db=>{ if(!db)return; DB=db;
-  db.collection("saved").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});SAVED=m;refreshStars(true);});
-  db.collection("vidcache").onSnapshot(s=>{const m={};s.docs.forEach(d=>{const x=d.data();if(x&&x.a)m[d.id]=x.a;});VID=m;});
- }).catch(()=>{});
- claude.use("assets").then(a=>{ASSETS=a;}).catch(()=>{});
-}
-function init(){
- $("#eras").innerHTML=ERAS.map(e=>`<button data-e="${e}" class="${e===era?"on":""}">${e}</button>`).join("");
- $("#eras").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;era=b.dataset.e;
-  document.querySelectorAll("#eras button").forEach(x=>x.classList.toggle("on",x.dataset.e===era));render();});
- $("#q").addEventListener("input",ev=>{q=ev.target.value.trim().toLowerCase();render();});
- $("#pvponly").addEventListener("change",ev=>{pvp=ev.target.checked;render();});
- $("#savedonly").addEventListener("change",ev=>{savedOnly=ev.target.checked;render();});
- $("#trends").insertAdjacentHTML("beforeend",DATA.trends.map(t=>`<div class="trend"><b>${esc(t.t)}</b><span>${esc(t.d)}</span></div>`).join(""));
- wireSections(); wireCaps(); render();
- if(location.hash){const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView();}
-}
-fetch("data.json").then(r=>r.json()).then(d=>{DATA=d;init();})
- .catch(()=>{$("#sections").innerHTML='<div class="empty">Could not load the dataset (data.json). Reload the page to retry.</div>';});
+document.getElementById("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = document.getElementById("pw").value.trim();
+  if(p) go(p, false);
+});
+try{
+  const saved = sessionStorage.getItem("plv_pass");
+  if(saved) go(saved, true);
+}catch(e){}
 </script>
-
-<script>
-/* GitHub Pages build: direct Publidash streaming + browser-local saves */
-function panelFor(url){return `<video controls autoplay preload="none" src="${esc(url)}"></video><div class="vnote">Streams from Publidash using your Voodoo sign-in. If it stays black, <a href="${esc(url)}" target="_blank" rel="noopener">open the video directly</a> once to refresh your session, then retry.</div>`;}
-function wireCaps(){
- try{SAVED=JSON.parse(localStorage.getItem("protolib_saved")||"{}");}catch(e){SAVED={};}
- const persist=()=>{try{localStorage.setItem("protolib_saved",JSON.stringify(SAVED));}catch(e){}refreshStars(true);};
- DB={doc(p){const k=p.split("/")[1];return{
-  set:async d=>{SAVED[k]=d;persist();},
-  update:async d=>{SAVED[k]=Object.assign({},SAVED[k]||{},d);persist();},
-  "delete":async()=>{delete SAVED[k];persist();}};}};
- setTimeout(()=>refreshStars(true),0);
-}
-</script>
-</body></html>
+</body>
+</html>
